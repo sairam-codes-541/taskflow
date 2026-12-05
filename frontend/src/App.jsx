@@ -9,6 +9,8 @@ function App() {
   const[description,setDescription]=useState("");
   const[status,setStatus]= useState("active");
 
+  const[editingId,setEditingId] = useState(null)
+
   const[error,setError] =useState("");
   const[loading,setLoading]= useState(true)
 
@@ -34,18 +36,22 @@ function App() {
 
   const handleSubmit = async (event) =>{
     event.preventDefault()
-  
+    const projectData = {name,description,status}
 
     try{
-      await api.post("projects/",
-     {
-      name,description,status
-     }
-     )
+      if(editingId){
+        await api.put(`projects/${editingId}/`,projectData);
+      }
+      else{
+      await api.post("projects/",projectData)
+      }
+     
+     
 
      setName("")
      setDescription("")
      setStatus("active")
+     setEditingId(null)
      fetchProjects();
     }
     catch(error){
@@ -54,6 +60,29 @@ function App() {
     }
     
     
+  }
+  const handleDelete = async(id)=>{
+    const confirm = window.confirm("Are you sure you want to delete this project ?")
+    if (!confirm) return
+
+
+
+    try{
+      await api.delete(`projects/${id}/`)
+      fetchProjects();
+    }
+    catch(error){
+      setError("faled to delete product")
+      console.log(error)
+    }
+
+  }
+  const handleEdit = (project)=>{
+    setEditingId(project.id)
+    setName(project.name)
+    setDescription(project.description)
+    setStatus(project.status)
+
   }
 
   if(loading) return <h2>Loading Projects....</h2>
@@ -83,7 +112,13 @@ function App() {
           <option value='completed'>Completed</option>
         </select> 
         <br/>
-        <button type='submit'>Create Project </button>
+        <button type='submit'>{ editingId ? ("Update Project"):("Create Project")} </button> <br/><br/>
+        {editingId  &&   (<button type='button' onClick={()=>{
+          setName("");
+          setEditingId(null);
+          setDescription("");
+          setStatus("active");
+          }}>Cancel Edit</button>)}
 
       </form>
 
@@ -98,6 +133,8 @@ function App() {
         <h3>{project.name}</h3>
         <p>{project.description}</p>
         <p>Status: {project.status}</p>
+        <button onClick={()=>handleEdit(project)}>Edit</button>
+        <button onClick={()=>handleDelete(project.id)}>Delete</button>
         </div>
       ))
 
