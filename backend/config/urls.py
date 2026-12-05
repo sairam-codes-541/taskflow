@@ -5,5 +5,6 @@ import projects
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('api/',include("projects.urls"))
+    path('api/',include("projects.urls")),
+    path('api/auth/',include("accounts.urls"))
 ]
