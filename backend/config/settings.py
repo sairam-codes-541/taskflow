@@ -133,6 +133,6 @@ MAILERS = {
     },
 }
 
-CORS_ALLOWED_ORGINS = [
-    "hhtps://localhost:5173",
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:5173",
 ]
