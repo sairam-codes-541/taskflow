@@ -4,7 +4,7 @@ import api from "../api/axios"
 const AuthContext = createContext(null)
 
 export const AuthProvider=({children})=>{
-    const[accessToken,setAccessToken] = useState(null)
+    const[accessToken,setAccessToken] = useState(sessionStorage.getItem("accessToken"))
     const[user,setUser]=useState(null)
 
     const login =async (username,password)=>{
@@ -12,16 +12,19 @@ export const AuthProvider=({children})=>{
             const response = await api.post("auth/login/",{
                 username,password
             })
-            setAccessToken(response.data.access)
+            const access = response.data.access
+            setAccessToken(access)
+            sessionStorage.setItem("accessToken",access)
             return true
         }
         catch(error){
-            console.error("login failed", error)
+            console.error("login failed", error.response?.data || error.message);
             return false
         }
     }
     const logout=()=>{
         setAccessToken(null)
+        sessionStorage.removeItem("accessToken")
         setUser(null)
     }
     return( <AuthContext.Provider
@@ -42,3 +45,7 @@ export const AuthProvider=({children})=>{
 export const useAuth=()=>{
     return useContext(AuthContext)
 }
+
+
+
+
