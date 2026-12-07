@@ -4,8 +4,11 @@ import { useAuth } from '../context/AuthContext'
 
 const ProtectedRoutes = ({children}) => {
 
-    const{ IsAuthenticated } = useAuth()
+    const{ IsAuthenticated, authLoading } = useAuth()
 
+    if(authLoading){
+      return <p>Checking Authentication</p>
+    }
     
     if(!IsAuthenticated){
         <Navigate to="/login" replace />

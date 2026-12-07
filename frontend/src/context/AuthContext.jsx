@@ -1,4 +1,4 @@
-import { useContext,createContext,useState } from "react";
+import { useContext,createContext,useState, useEffect } from "react";
 import api from "../api/axios"
 
 const AuthContext = createContext(null)
@@ -6,6 +6,7 @@ const AuthContext = createContext(null)
 export const AuthProvider=({children})=>{
     const[accessToken,setAccessToken] = useState(sessionStorage.getItem("accessToken"))
     const[user,setUser]=useState(null)
+    const[authLoading,setAuthLoading]=useState(true)
 
     const login =async (username,password)=>{
         try{
@@ -13,20 +14,56 @@ export const AuthProvider=({children})=>{
                 username,password
             })
             const access = response.data.access
+            const refresh = response.data.refresh
             setAccessToken(access)
+            sessionStorage.setItem("refreshToken",refresh)
             sessionStorage.setItem("accessToken",access)
-            return true
+            const profileLoaded = await fetchUser()
+            return profileLoaded
         }
         catch(error){
             console.error("login failed", error.response?.data || error.message);
             return false
         }
     }
+
+
+
     const logout=()=>{
         setAccessToken(null)
         sessionStorage.removeItem("accessToken")
+        sessionStorage.removeItem("refreshToken")
         setUser(null)
     }
+
+
+    const fetchUser=async()=>{
+        try{
+            const response = await api.get("auth/profile/")
+            setUser(response.data)
+            return true
+        }catch(error){
+            console.error("failed to fetchUser",error)
+            sessionStorage.removeItem("accessToken")
+            setAccessToken(null);
+            setUser(null);
+            return false
+        }
+
+    }
+    useEffect(()=>{
+        const restoreAuth=async()=>{
+            if(accessToken){
+                const success = await fetchUser();
+                if(!success){
+                    logout();
+                }
+        }
+        setAuthLoading(false)
+        };
+        restoreAuth();
+       
+    },[])
     return( <AuthContext.Provider
         value={{
             accessToken,
@@ -34,6 +71,8 @@ export const AuthProvider=({children})=>{
             setUser,
             login,
             logout,
+            fetchUser,
+            authLoading,
             isAuthenticated:!!accessToken,
         }}>
         {children}

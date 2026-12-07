@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import api from "../api/axios";
 
 function Dashboard() {
-  const { logout } = useAuth();
+  const { logout,user } = useAuth();
   const navigate = useNavigate();
 
   const [projects, setProjects] = useState([]);
@@ -95,11 +95,24 @@ function Dashboard() {
 
   if (loading) return <h2>Loading Projects...</h2>;
 
+
+
   return (
     <div>
+      <div>
+        <h1>TaskFlow Dashboard</h1>
+        <h2>Welcome to TaskFlow</h2>
+        {user && <p>Welcome {user.username}</p>}
+        <p>{user?.email}</p>
+        <button onClick={handleLogout}>Logout</button>
+      </div>
+      
+
+
+
       <h1>TaskFlow</h1>
 
-      <button onClick={handleLogout}>Logout</button>
+      
 
       <h3>{editingId ? "Update Project" : "Create a Project"}</h3>
 
