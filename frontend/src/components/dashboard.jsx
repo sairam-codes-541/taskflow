@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import api from "../api/axios";
+import ProjectTasks from "./ProjectTasks";
 
 function Dashboard() {
   const { logout,user } = useAuth();
@@ -177,6 +178,8 @@ function Dashboard() {
             <button onClick={() => handleDelete(project.id)}>
               Delete
             </button>
+            <hr />
+            <ProjectTasks projectId={project.id} />
           </div>
         ))
       )}
