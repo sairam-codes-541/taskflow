@@ -12,6 +12,12 @@ const ProjectTasks = ({projectId}) => {
     const[description,setDescription]=useState("")
     const[editingId,setEditingId]=useState(null)
     const[status,setStatus]=useState("todo")
+    const[dueDate,setDueDate]=useState("")
+    const[searchTerm,setSearchTerm]= useState("")
+    const[statusFilter, setStatusFilter]=useState("all")
+    const[sortOrder,setSortOrder]=useState("default")
+
+
     useEffect(()=>{
         const fetchTasks=async()=>{
         try{
@@ -46,6 +52,7 @@ const ProjectTasks = ({projectId}) => {
             title,
             description,
             status,
+            due_date:dueDate || null,
         };
 
         try{
@@ -58,6 +65,7 @@ const ProjectTasks = ({projectId}) => {
            setTitle("")
            setStatus("todo")
            setEditingId(null)
+           setDueDate("")
 
            const response = await api.get("tasks/",{
             params:{project : projectId}
@@ -87,6 +95,7 @@ const ProjectTasks = ({projectId}) => {
                 setTitle("");
                 setDescription("");
                 setStatus("todo");
+                setDueDate("")
             }
             setTasks((previousTasks)=>
             previousTasks.filter((task)=>task.id !== taskId ));
@@ -107,8 +116,35 @@ const ProjectTasks = ({projectId}) => {
         setTitle(task.title)
         setDescription(task.description)
         setStatus(task.status)
+        setDueDate(task.due_date ? task.due_date.slice(0,10) : "")
 
     }
+
+    const filteredTasks = tasks.filter((task)=>{
+        const matchesTasks = task.title.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesStatus = statusFilter === "all" || task.status === statusFilter;
+
+        return matchesStatus && matchesTasks
+    })
+    const sortedTasks = [...filteredTasks].sort((a,b)=>{
+        if(sortOrder === "default") return 0;
+
+        if(!a.due_date && !b.due_date) return 0;
+        if(!a.due_date) return 1;
+        if(!b.due_date) return -1;
+
+        const dateA = new Date(a.due_date);
+        const dateB = new Date(b.due_date);
+
+        if(sortOrder === "soonest"){
+            return dateA - dateB
+        }
+        if(sortOrder === "latest"){
+            return dateB - dateA
+        }
+        return 0
+
+    })
 
 
     if (loading) return <p>Loading Tasks.....</p>
@@ -145,6 +181,12 @@ const ProjectTasks = ({projectId}) => {
                 <option value="in_progress">In Progress</option>
                 <option value="completed">Completed</option>
             </select>
+            <br/>
+            <input
+                type="date"
+                value={dueDate}
+                onChange={(event) => setDueDate(event.target.value)}
+                />
             <br />
             <button type='submit' >{ editingId ? "Update task":"Create task"}</button>
             {editingId && (
@@ -162,18 +204,62 @@ const ProjectTasks = ({projectId}) => {
         )}
         </form>
         <h3>Tasks</h3>
-        { tasks.length === 0 ? (<p>No tasks are created.</p>):(tasks.map((task)=>(
-            <div key={task.id}>
-            <h4>{task.title}</h4>
-            <p>{task.description}</p>
-            <p>Status:{task.status}</p>
-            {task.due_date && <p>Due: {task.due_date}</p>}
-            <br/>
-            <button onClick={()=>{handleEdit(task)}}>Edit task</button>
-            <button onClick={()=>{handleDelete(task.id)}}>Delete task</button>
-            </div>
+            <input 
+            type='text'
+            value={searchTerm}
+            onChange={(e)=>setSearchTerm(e.target.value)}
+            />
+            <select
+            value={statusFilter}
+            onChange={(e)=>setStatusFilter(e.target.value)}
+            >
+            <option value="all">All Tasks</option>
+            <option value="todo">To Do</option>
+            <option value="in_progress">In Progress</option>
+            <option value="completed">Completed</option>
+            </select>
 
-        )))}
+            <select 
+            value={sortOrder}
+            onChange={(e)=>setSortOrder(e.target.value)}>
+                <option value='default'>Default Order</option>
+                <option value="soonest">Due Date: Soonest First</option>
+                <option value="latest">Due Date: Latest First</option>
+            </select>
+
+        { sortedTasks.length === 0 ? (<p>No tasks are created.</p>):(sortedTasks.map((task)=>{
+           const dueDateString = task.due_date
+                    ? task.due_date.slice(0, 10)
+                    : "";
+
+                    const today = new Date();
+                    const todayString = [
+                    today.getFullYear(),
+                    String(today.getMonth() + 1).padStart(2, "0"),
+                    String(today.getDate()).padStart(2, "0"),
+                    ].join("-");
+
+                    const isOverDue =
+                    dueDateString !== "" &&
+                    dueDateString < todayString &&
+                    task.status !== "completed";
+
+                return (
+                        <div key={task.id}>
+                        <h4>{task.title}</h4>
+                        <p>{task.description}</p>
+                        <p>Status:{task.status}</p>
+                        <p>
+                            Due Date: {task.due_date || "No due date"}
+                        </p>
+                        {isOverDue && <p style={{ color:"red", fontweight:"bold"}}>OverDue</p>}
+                        <br/>
+                        <button onClick={()=>{handleEdit(task)}}>Edit task</button>
+                        <button onClick={()=>{handleDelete(task.id)}}>Delete task</button>
+                        </div>
+
+        )})
+    )}
     </div>
     
   )
