@@ -21,7 +21,7 @@ class Task(models.Model):
     ]
 
     project = models.ForeignKey(
-        Project,on_delete=models.CASCADE
+        Project,on_delete=models.CASCADE,related_name="tasks"
     )
 
     title = models.CharField(max_length=200)

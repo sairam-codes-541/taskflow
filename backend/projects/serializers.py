@@ -2,11 +2,30 @@ from rest_framework import serializers
 from .models import Project,Task
 
 class ProjectSerializer(serializers.ModelSerializer):
+    total_tasks = serializers.SerializerMethodField()
+    completed_tasks = serializers.SerializerMethodField()
+    todo_tasks = serializers.SerializerMethodField()
+    in_progress_tasks = serializers.SerializerMethodField()
+
     class Meta:
         model = Project
-        fields = "__all__"
-        read_only_fields=["id","user","created_at"]
+        fields = [
+            "id", "user", "name", "description",
+            "status", "created_at", "total_tasks",
+            "completed_tasks","todo_tasks","in_progress_tasks"
+        ]
+        read_only_fields = ["id", "user", "created_at"]
 
+    def get_total_tasks(self, obj):
+        return obj.tasks.count()
+
+    def get_completed_tasks(self, obj):
+        return obj.tasks.filter(status="completed").count()
+
+    def get_todo_tasks(self,obj):
+        return obj.tasks.filter(status="todo").count()
+    def get_in_progress_tasks(self,obj):
+        return obj.tasks.filter(status="in_progress").count()
 
 class TaskSerializer(serializers.ModelSerializer):
     class Meta:
