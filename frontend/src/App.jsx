@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
 import './App.css'
-import api from './api/axios';
+
 import Dashboard from './components/dashboard';
 import Login from './components/Login'
 import Register from './components/Register'
 import { BrowserRouter,Routes,Route } from 'react-router-dom';
 import { Navigate } from 'react-router-dom';
 import ProtectedRoutes from './components/ProtectedRoutes';
+import Tasks from './pages/Tasks';
+import ProjectDetails from './pages/ProjectDetails';
 
 
 
@@ -36,6 +37,22 @@ function App() {
         <Route
           path="*"
           element={<Navigate to="/login" replace />}
+        />
+        <Route path="/tasks"
+        element={
+          <ProtectedRoutes>
+            <Tasks />
+          </ProtectedRoutes>
+          
+        }
+        />
+        <Route path="/projects/:projectId"
+          element={
+            <ProtectedRoutes>
+              <ProjectDetails />
+            </ProtectedRoutes>
+            
+          }
         />
       </Routes>
     </BrowserRouter>

@@ -11,8 +11,9 @@ class ProjectSerializer(serializers.ModelSerializer):
         model = Project
         fields = [
             "id", "user", "name", "description",
-            "status", "created_at", "total_tasks",
-            "completed_tasks","todo_tasks","in_progress_tasks"
+            "status", "created_at", "total_tasks","due_date",
+            "completed_tasks","todo_tasks","in_progress_tasks",
+    
         ]
         read_only_fields = ["id", "user", "created_at"]
 

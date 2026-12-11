@@ -8,16 +8,33 @@ class Project(models.Model):
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
     status = models.CharField(default="active",max_length=20)
+    due_date = models.DateTimeField(blank=True,null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return self.name
+class ProjectMembership(models.Model):
+    project = models.ForeignKey(Project,on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.CASCADE)
+
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together=("project","user")
+    def __str__(self):
+        return f"{self.user} - {self.project}"
+
 
 class Task(models.Model):
     STATUS_CHOICES=[
         ("todo","TO DO"),
         ("in_progress","IN PROGRESS"),
         ("completed","COMPLETED"),
+    ]
+    PRIORITY_CHOICES=[
+        ("low","Low"),
+        ("medium","Medium"),
+        ("high","High"),
     ]
 
     project = models.ForeignKey(
@@ -28,6 +45,7 @@ class Task(models.Model):
     description = models.TextField(blank=True)
     status = models.CharField(choices=STATUS_CHOICES,max_length=20,default="todo")
     due_date = models.DateTimeField(blank=True,null=True)
+    priority=models.CharField(choices=PRIORITY_CHOICES,max_length=10,default="medium")
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

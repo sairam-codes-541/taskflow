@@ -3,7 +3,7 @@ import { useState } from 'react'
 import api from "../api/axios"
 import { useEffect } from 'react'
 
-const ProjectTasks = ({projectId}) => {
+const ProjectTasks = ({projectId, onTasksChanged}) => {
 
     const[tasks,setTasks]=useState([])
     const[error,setError]=useState("")
@@ -15,7 +15,9 @@ const ProjectTasks = ({projectId}) => {
     const[dueDate,setDueDate]=useState("")
     const[searchTerm,setSearchTerm]= useState("")
     const[statusFilter, setStatusFilter]=useState("all")
-    const[sortOrder,setSortOrder]=useState("default")
+    const[sortOrder,setSortOrder]=useState("default");
+    const[priority,setPriority]=useState("medium");
+    const [priorityFilter, setPriorityFilter] = useState("all");
 
 
     useEffect(()=>{
@@ -53,6 +55,7 @@ const ProjectTasks = ({projectId}) => {
             description,
             status,
             due_date:dueDate || null,
+            priority,
         };
 
         try{
@@ -66,6 +69,7 @@ const ProjectTasks = ({projectId}) => {
            setStatus("todo")
            setEditingId(null)
            setDueDate("")
+           setPriority("medium")
 
            const response = await api.get("tasks/",{
             params:{project : projectId}
@@ -74,6 +78,10 @@ const ProjectTasks = ({projectId}) => {
                             ? response.data
                             :response.data.results;
            setTasks(Array.isArray(taskData)? taskData:[])
+
+           if(onTasksChanged){
+            await onTasksChanged();
+           }
         }catch(error){
             setError("failed to create task.")
             console.error("failed to create task",error)
@@ -95,10 +103,14 @@ const ProjectTasks = ({projectId}) => {
                 setTitle("");
                 setDescription("");
                 setStatus("todo");
-                setDueDate("")
+                setDueDate("");
+                setPriority("medium")
             }
             setTasks((previousTasks)=>
             previousTasks.filter((task)=>task.id !== taskId ));
+            if (onTasksChanged) {
+                await onTasksChanged();
+            }
         }
         catch(error){
             console.error("failed to delete task",error)
@@ -110,21 +122,23 @@ const ProjectTasks = ({projectId}) => {
 
 
 
-    const handleEdit=(task)=>{
-        
-        setEditingId(task.id)
-        setTitle(task.title)
-        setDescription(task.description)
-        setStatus(task.status)
-        setDueDate(task.due_date ? task.due_date.slice(0,10) : "")
+        const handleEdit=(task)=>{
+            
+            setEditingId(task.id)
+            setTitle(task.title)
+            setDescription(task.description)
+            setStatus(task.status)
+            setDueDate(task.due_date ? task.due_date.slice(0,10) : "")
+            setPriority(task.priority || "medium");
 
-    }
+        }
 
     const filteredTasks = tasks.filter((task)=>{
         const matchesTasks = task.title.toLowerCase().includes(searchTerm.toLowerCase());
         const matchesStatus = statusFilter === "all" || task.status === statusFilter;
+        const matachesPriority = priorityFilter === "all" || task.priority === priorityFilter;
 
-        return matchesStatus && matchesTasks
+        return matchesStatus && matchesTasks && matachesPriority
     })
     const sortedTasks = [...filteredTasks].sort((a,b)=>{
         if(sortOrder === "default") return 0;
@@ -148,16 +162,17 @@ const ProjectTasks = ({projectId}) => {
 
 
     if (loading) return <p>Loading Tasks.....</p>
-    {(error) && <p>{error}</p>}
+    
 
 
   return (
-    <div>
+    
+    <div className="task-section">
          <h3>{editingId ? "Edit Task" : "Create a Task"}</h3>
 
-        {error && <p>{error}</p>}
         
-        <form onSubmit={handleCreateTask}>
+        
+        <form className="task-form" onSubmit={handleCreateTask}>
             <input
             type='text'
             value={title}
@@ -181,6 +196,8 @@ const ProjectTasks = ({projectId}) => {
                 <option value="in_progress">In Progress</option>
                 <option value="completed">Completed</option>
             </select>
+            <br />
+            
             <br/>
             <input
                 type="date"
@@ -188,7 +205,17 @@ const ProjectTasks = ({projectId}) => {
                 onChange={(event) => setDueDate(event.target.value)}
                 />
             <br />
-            <button type='submit' >{ editingId ? "Update task":"Create task"}</button>
+            <select
+            value={priority}
+            onChange={(e) => setPriority(e.target.value)}
+            >
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+            </select>
+            <br/>
+
+            <button type='submit'  className="task-submit-btn" >{ editingId ? "Update task":"Create task"}</button>
             {editingId && (
             <button
                     type="button"
@@ -197,20 +224,26 @@ const ProjectTasks = ({projectId}) => {
                         setTitle("");
                         setDescription("");
                         setStatus("todo");
+                        setPriority("medium")
                     }}
+                    className="task-cancel-btn"
                     >
                     Cancel Edit
             </button>
         )}
         </form>
         <h3>Tasks</h3>
+        <div className="task-toolbar">
             <input 
             type='text'
             value={searchTerm}
             onChange={(e)=>setSearchTerm(e.target.value)}
+            className="task-toolbar"
+            placeholder="Search tasks..."
             />
             <select
             value={statusFilter}
+            className="task-toolbar"
             onChange={(e)=>setStatusFilter(e.target.value)}
             >
             <option value="all">All Tasks</option>
@@ -226,6 +259,16 @@ const ProjectTasks = ({projectId}) => {
                 <option value="soonest">Due Date: Soonest First</option>
                 <option value="latest">Due Date: Latest First</option>
             </select>
+            <select
+                value={priorityFilter}
+                onChange={(e) => setPriorityFilter(e.target.value)}
+            >
+                <option value="all">All Priorities</option>
+                <option value="high">High Priority</option>
+                <option value="medium">Medium Priority</option>
+                <option value="low">Low Priority</option>
+            </select>
+            </div>
 
         { sortedTasks.length === 0 ? (<p>No tasks are created.</p>):(sortedTasks.map((task)=>{
            const dueDateString = task.due_date
@@ -245,18 +288,30 @@ const ProjectTasks = ({projectId}) => {
                     task.status !== "completed";
 
                 return (
-                        <div key={task.id}>
+                    <div className="task-item" key={task.id}>
                         <h4>{task.title}</h4>
                         <p>{task.description}</p>
-                        <p>Status:{task.status}</p>
+                        <span className={`task-status-badge ${task.status}`}>
+                        {task.status.replace("_", " ")}
+                        </span>
                         <p>
                             Due Date: {task.due_date || "No due date"}
                         </p>
-                        {isOverDue && <p style={{ color:"red", fontweight:"bold"}}>OverDue</p>}
-                        <br/>
-                        <button onClick={()=>{handleEdit(task)}}>Edit task</button>
-                        <button onClick={()=>{handleDelete(task.id)}}>Delete task</button>
+                        {isOverDue && (<span className="overdue-badge">Overdue</span>)}
+                       <span className={`priority-badge ${task.priority}`}>
+                            {task.priority} Priority
+                        </span>
+                        <div className="task-actions">
+                        <button className="edit-btn" onClick={() => handleEdit(task)}>
+                            Edit
+                        </button>
+                        <button className="delete-btn" onClick={() => handleDelete(task.id)}>
+                            Delete
+                        </button>
                         </div>
+                       
+                        </div>
+                        
 
         )})
     )}
