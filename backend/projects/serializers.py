@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Project,Task
+from .models import Project,Task,ProjectMembership
 
 class ProjectSerializer(serializers.ModelSerializer):
     total_tasks = serializers.SerializerMethodField()
@@ -41,3 +41,25 @@ class TaskSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("you can't add tasks for other's project")
         return   project
 
+class ProjectMembershipSerializer(serializers.ModelSerializer):
+
+    username = serializers.CharField(source="user.username",read_only=True)
+    email = serializers.EmailField(source="user.email",read_only=True)
+
+    class Meta:
+        model = ProjectMembership
+        fields = ["id","project","user","username","email","joined_at"]
+        read_only_fields=["id","joined_at","username","email"]
+
+    def validate_project(self,project):
+        request = self.context.get("request")
+
+        if project.user != request.user:
+            raise serializers.ValidationError("you can only add memebers to your own projects")
+        return project
+    def validate_user(self,user):
+        request = self.context.get("request")
+
+        if user == request.user:
+            raise serializers.ValidationError("The project owner is already a member.")
+        return user
