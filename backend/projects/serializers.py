@@ -37,9 +37,13 @@ class TaskSerializer(serializers.ModelSerializer):
     def validate_project(self, project):
         request = self.context.get("request")
 
-        if project.user != request.user:
-            raise serializers.ValidationError("you can't add tasks for other's project")
-        return   project
+        is_owner =  project.user != request.user
+        is_memeber = ProjectMembership.objects.filter(project = project,user=request.user)
+
+        if not is_owner and  not is_memeber:
+            raise serializers.ValidationError("You don't have permision to add tasks to this project")
+        return project
+
 
 class ProjectMembershipSerializer(serializers.ModelSerializer):
 

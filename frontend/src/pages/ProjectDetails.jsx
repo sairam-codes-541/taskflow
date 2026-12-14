@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import api from "../api/axios";
 import ProjectTasks from "../components/ProjectTasks";
 import {  useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 
 function ProjectDetails() {
@@ -17,6 +18,7 @@ function ProjectDetails() {
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState("");
   const navigate = useNavigate();
+  
 
   const fetchProject = async () => {
     try {

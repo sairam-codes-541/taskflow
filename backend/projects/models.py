@@ -14,7 +14,7 @@ class Project(models.Model):
     def __str__(self):
         return self.name
 class ProjectMembership(models.Model):
-    project = models.ForeignKey(Project,on_delete=models.CASCADE)
+    project = models.ForeignKey(Project,on_delete=models.CASCADE,related_name="memberships")
     user = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.CASCADE)
 
     joined_at = models.DateTimeField(auto_now_add=True)
