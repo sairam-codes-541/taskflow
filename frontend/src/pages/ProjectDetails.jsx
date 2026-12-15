@@ -23,9 +23,16 @@ function ProjectDetails() {
 
 
   const[members,setMembers]=useState([]);
-  const[memberUserId, setMemberUserId]=useState("");
+  const [membersVersion, setMembersVersion] = useState(0);
   const[memberError, setMemberError]=useState("");
   const[memberMessage, setMemberMessage]=useState("");
+
+  const [memberSearch, setMemberSearch] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [searching, setSearching] = useState(false);
+
+  
 
 
   const fetchProject = async () => {
@@ -50,7 +57,35 @@ function ProjectDetails() {
     }
   };
 
-useEffect(() => {
+
+
+  const handleMemberSearch = async (value) => {
+      setMemberSearch(value);
+      setSelectedUser(null);
+      setSearchResults([]);
+
+      if (value.trim().length < 2) return;
+
+      setSearching(true);
+
+      try {
+        const response = await api.get("memberships/search-users/", {
+          params: {
+            project: projectId,
+            q: value.trim(),
+          },
+        });
+
+        setSearchResults(response.data);
+      } catch (error) {
+        console.error("User search failed:", error);
+        setMemberError("Failed to search users.");
+      } finally {
+        setSearching(false);
+      }
+    };
+
+    useEffect(() => {
   let isCurrent = true;
 
   const fetchMembers = async () => {
@@ -87,21 +122,30 @@ useEffect(() => {
 const handleAddMember = async (e) => {
   e.preventDefault();
 
+   if (!selectedUser) {
+    setMemberError("Please select a user first.");
+    return;
+  }
   setMemberError("");
   setMemberMessage("");
 
   try {
     await api.post("memberships/", {
       project: Number(projectId),
-      user: Number(memberUserId),
+      user: selectedUser.id,
     });
 
-    setMemberUserId("");
+    setMemberSearch("");
+    setSelectedUser(null);
+    setSearchResults([]);
+
+    
     setMemberMessage("Member added successfully.");
     const response = await api.get(
       `memberships/?project=${projectId}`
     );
     setMembers(response.data.results || response.data);
+    setMembersVersion((version) => version + 1);
   } catch (err) {
     console.error(err);
     setMemberError(
@@ -130,6 +174,7 @@ const handleRemoveMember = async (membershipId) => {
     );
 
     setMembers(response.data.results || response.data);
+    setMembersVersion((version) => version + 1);
   } catch (err) {
     console.error("Failed to remove member:", err);
     setMemberError(
@@ -317,22 +362,58 @@ return (
     </div>
   )}
 
-  {isOwner && (
-    <form onSubmit={handleAddMember} className="add-member-form">
-      <label>Add an existing user by their user ID</label>
+    {isOwner && (
+      <form onSubmit={handleAddMember} className="add-member-form">
+        <label>Search users by username or email</label>
 
-      <input
-        type="number"
-        min="1"
-        value={memberUserId}
-        onChange={(e) => setMemberUserId(e.target.value)}
-        placeholder="Enter user ID"
-        required
-      />
+        <input
+          type="text"
+          value={memberSearch}
+          onChange={(e) => handleMemberSearch(e.target.value)}
+          placeholder="Enter username or email..."
+        />
 
-      <button type="submit">Add Member</button>
-    </form>
-  )}
+        {searching && <p>Searching...</p>}
+
+        {searchResults.length > 0 && (
+          <div className="member-search-results">
+            {searchResults.map((user) => (
+              <div
+                key={user.id}
+                className="member-search-result"
+              >
+                <div>
+                  <strong>{user.username}</strong>
+                  <p>{user.email}</p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedUser(user);
+                    setSearchResults([]);
+                    setMemberSearch(user.username);
+                  }}
+                >
+                  Select
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {selectedUser && (
+          <p>
+            Selected: <strong>{selectedUser.username}</strong>
+          </p>
+        )}
+
+        <button type="submit" disabled={!selectedUser}>
+          Add Member
+        </button>
+      </form>
+    )}
+  
 </section>
 
     <section className="project-overview-card">
@@ -383,6 +464,7 @@ return (
       <ProjectTasks
         projectId={project.id}
         onTasksChanged={fetchProject}
+        membersVersion={membersVersion}
       />
     </section>
   </div>

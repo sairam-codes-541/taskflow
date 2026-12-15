@@ -6,7 +6,7 @@ router = DefaultRouter()
 
 router.register("projects",ProjectViewSet,basename="project");
 router.register("tasks",TaskViewSet,basename="task")
-router.register("memberships",ProjectMembershipViewSet,basename="memebership")
+router.register("memberships",ProjectMembershipViewSet,basename="memberships")
 
 urlpatterns = [
     path("",include(router.urls))

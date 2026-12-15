@@ -46,6 +46,11 @@ class Task(models.Model):
     status = models.CharField(choices=STATUS_CHOICES,max_length=20,default="todo")
     due_date = models.DateTimeField(blank=True,null=True)
     priority=models.CharField(choices=PRIORITY_CHOICES,max_length=10,default="medium")
+    assigned_to = models.ForeignKey(settings.AUTH_USER_MODEL,
+                                    on_delete=models.SET_NULL,
+                                    null=True,
+                                    blank=True,
+                                    related_name="assigned_tasks")
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

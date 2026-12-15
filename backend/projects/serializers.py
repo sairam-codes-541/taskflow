@@ -6,16 +6,20 @@ class ProjectSerializer(serializers.ModelSerializer):
     completed_tasks = serializers.SerializerMethodField()
     todo_tasks = serializers.SerializerMethodField()
     in_progress_tasks = serializers.SerializerMethodField()
+    owner_username = serializers.CharField(
+                    source="user.username",
+                    read_only=True
+                )
 
     class Meta:
         model = Project
         fields = [
-            "id", "user", "name", "description",
+            "id", "user", "name", "description","owner_username",
             "status", "created_at", "total_tasks","due_date",
             "completed_tasks","todo_tasks","in_progress_tasks",
     
         ]
-        read_only_fields = ["id", "user", "created_at"]
+        read_only_fields = ["id", "user","created_at"]
 
     def get_total_tasks(self, obj):
         return obj.tasks.count()
@@ -43,6 +47,33 @@ class TaskSerializer(serializers.ModelSerializer):
         if not is_owner and  not is_memeber:
             raise serializers.ValidationError("You don't have permision to add tasks to this project")
         return project
+    def validate(self, attrs):
+        project = attrs.get(
+            "project",
+            self.instance.project if self.instance else None
+        )
+
+        assigned_to = attrs.get(
+            "assigned_to",
+            self.instance.assigned_to if self.instance else None
+        )
+
+        if assigned_to and project:
+            is_owner = project.user_id == assigned_to.id
+
+            is_member = ProjectMembership.objects.filter(
+                project_id=project.id,
+                user_id=assigned_to.id
+            ).exists()
+
+            if not is_owner and not is_member:
+                raise serializers.ValidationError({
+                    "assigned_to": "You can only assign tasks to project owner or members."
+                })
+
+        return attrs
+
+
 
 
 class ProjectMembershipSerializer(serializers.ModelSerializer):

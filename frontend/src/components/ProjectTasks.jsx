@@ -3,7 +3,7 @@ import { useState } from 'react'
 import api from "../api/axios"
 import { useEffect } from 'react'
 
-const ProjectTasks = ({projectId, onTasksChanged}) => {
+const ProjectTasks = ({projectId, onTasksChanged, membersVersion}) => {
 
     const[tasks,setTasks]=useState([])
     const[error,setError]=useState("")
@@ -18,6 +18,9 @@ const ProjectTasks = ({projectId, onTasksChanged}) => {
     const[sortOrder,setSortOrder]=useState("default");
     const[priority,setPriority]=useState("medium");
     const [priorityFilter, setPriorityFilter] = useState("all");
+    const [members, setMembers] = useState([]);
+    const [assignedTo, setAssignedTo] = useState("");
+    const [projectOwner, setProjectOwner] = useState(null);
 
 
     useEffect(()=>{
@@ -43,6 +46,31 @@ const ProjectTasks = ({projectId, onTasksChanged}) => {
        
     },[projectId])
 
+    useEffect(() => {
+    const fetchMembers = async () => {
+        try {
+        const response = await api.get("memberships/", {
+            params: { project: projectId },
+            });
+         const projectResponse = await api.get(`projects/${projectId}/`);
+
+            setProjectOwner({
+                id: projectResponse.data.user,
+                username: projectResponse.data.owner_username,
+            });
+
+        const data = Array.isArray(response.data)
+            ? response.data
+            : response.data.results;
+
+        setMembers(Array.isArray(data) ? data : []);
+        } catch (error) {
+        console.error("Failed to fetch project members:", error);
+        }
+    };
+
+    fetchMembers();
+    }, [projectId, membersVersion]);
 
 
 
@@ -56,6 +84,7 @@ const ProjectTasks = ({projectId, onTasksChanged}) => {
             status,
             due_date:dueDate || null,
             priority,
+            assigned_to: assignedTo ? Number(assignedTo) : null,
         };
 
         try{
@@ -70,6 +99,7 @@ const ProjectTasks = ({projectId, onTasksChanged}) => {
            setEditingId(null)
            setDueDate("")
            setPriority("medium")
+           setAssignedTo("")
 
            const response = await api.get("tasks/",{
             params:{project : projectId}
@@ -106,7 +136,8 @@ const ProjectTasks = ({projectId, onTasksChanged}) => {
                 setDescription("");
                 setStatus("todo");
                 setDueDate("");
-                setPriority("medium")
+                setPriority("medium");
+                setAssignedTo("");
             }
             setTasks((previousTasks)=>
             previousTasks.filter((task)=>task.id !== taskId ));
@@ -132,6 +163,7 @@ const ProjectTasks = ({projectId, onTasksChanged}) => {
             setStatus(task.status)
             setDueDate(task.due_date ? task.due_date.slice(0,10) : "")
             setPriority(task.priority || "medium");
+            setAssignedTo(task.assigned_to ? String(task.assigned_to) : "");
 
         }
 
@@ -215,6 +247,23 @@ const ProjectTasks = ({projectId, onTasksChanged}) => {
             <option value="medium">Medium</option>
             <option value="high">High</option>
             </select>
+            <select
+                value={assignedTo}
+                onChange={(e) => setAssignedTo(e.target.value)}
+                >
+                <option value="">Unassigned</option>
+
+                {members.map((member) => (
+                    <option key={member.user} value={member.user}>
+                    {member.username}
+                    </option>
+                ))}
+                </select>
+                {projectOwner && (
+                <option value={projectOwner.id}>
+                    {projectOwner.username} (Owner)
+                </option>
+                )}
             <br/>
 
             <button type='submit'  className="task-submit-btn" >{ editingId ? "Update task":"Create task"}</button>
@@ -227,6 +276,7 @@ const ProjectTasks = ({projectId, onTasksChanged}) => {
                         setDescription("");
                         setStatus("todo");
                         setPriority("medium")
+                        setAssignedTo("")
                     }}
                     className="task-cancel-btn"
                     >
@@ -289,6 +339,8 @@ const ProjectTasks = ({projectId, onTasksChanged}) => {
                     dueDateString < todayString &&
                     task.status !== "completed";
 
+                    
+
                 return (
                     <div className="task-item" key={task.id}>
                         <h4>{task.title}</h4>
@@ -303,6 +355,18 @@ const ProjectTasks = ({projectId, onTasksChanged}) => {
                        <span className={`priority-badge ${task.priority}`}>
                             {task.priority} Priority
                         </span>
+                       <p>
+                            Assigned to: {
+                                task.assigned_to_username ||
+                                members.find(
+                                (member) => Number(member.user) === Number(task.assigned_to)
+                                )?.username ||
+                                (Number(projectOwner?.id) === Number(task.assigned_to)
+                                ? projectOwner?.username
+                                : null) ||
+                                "Unassigned"
+                            }
+                            </p>
                         <div className="task-actions">
                         <button className="edit-btn" onClick={() => handleEdit(task)}>
                             Edit

@@ -4,6 +4,13 @@ from rest_framework import viewsets
 from rest_framework import permissions
 from django.db.models import Q
 from rest_framework.exceptions import PermissionDenied
+from django.contrib.auth import get_user_model
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework.generics import get_object_or_404
+
+
+User = get_user_model()
 
 class ProjectViewSet(viewsets.ModelViewSet):
 
@@ -34,6 +41,8 @@ class ProjectViewSet(viewsets.ModelViewSet):
             raise PermissionDenied("Only the project owner can delete this project.")
 
         return super().destroy(request, *args, **kwargs)
+        
+
 class TaskViewSet(viewsets.ModelViewSet):
     permission_classes=[permissions.IsAuthenticated]
     serializer_class= TaskSerializer
@@ -83,3 +92,45 @@ class ProjectMembershipViewSet(viewsets.ModelViewSet):
             )
 
         return super().destroy(request, *args, **kwargs)
+
+        
+    @action(detail=False, methods=["get"], url_path="search-users")
+    def search_users(self, request):
+        project_id = request.query_params.get("project")
+        query = request.query_params.get("q", "").strip()
+
+        if not project_id:
+            return Response(
+                {"detail": "Project ID is required."},
+                status=400
+            )
+
+        project = get_object_or_404(
+            Project,
+            id=project_id,
+            user=request.user
+        )
+
+        if len(query) < 2:
+            return Response([])
+
+        existing_member_ids = ProjectMembership.objects.filter(
+            project=project
+        ).values_list("user_id", flat=True)
+
+        users = User.objects.filter(
+            Q(username__icontains=query) |
+            Q(email__icontains=query)
+        ).exclude(
+            Q(id=request.user.id) |
+            Q(id__in=existing_member_ids)
+        ).order_by("username")[:10]
+
+        return Response([
+            {
+                "id": user.id,
+                "username": user.username,
+                "email": user.email
+            }
+            for user in users
+        ])

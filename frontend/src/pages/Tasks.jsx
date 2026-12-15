@@ -37,7 +37,7 @@ const Tasks = () => {
                     :taskResponse.data.results
                 const projectData = Array.isArray(projectResponse.data)
                     ? projectResponse.data
-                    :projectResponse.results
+                    :projectResponse.data.results
 
                
                 setTasks(Array.isArray(taskData)? taskData : [])
@@ -231,6 +231,9 @@ const Tasks = () => {
                 <span className={`priority-badge ${task.priority}`}>
                     {task.priority} Priority
                 </span>
+                <p>
+                  Assigned to: {task.assigned_to_username || "Unassigned"}
+                </p>
               </div>
             );
           })
