@@ -85,6 +85,8 @@ const ProjectTasks = ({projectId, onTasksChanged}) => {
         }catch(error){
             setError("failed to create task.")
             console.error("failed to create task",error)
+            console.error("API ERROR:", error.response?.data);
+            console.error("STATUS:", error.response?.status);
         }
 
     }

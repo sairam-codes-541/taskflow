@@ -47,10 +47,39 @@ class TaskViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(project_id=project_id)
         return queryset.order_by("created_at")
 
-
 class ProjectMembershipViewSet(viewsets.ModelViewSet):
     serializer_class = ProjectMembershipSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        return ProjectMembership.objects.filter(project__user=self.request.user).select_related("project","user")
+        queryset = ProjectMembership.objects.filter(
+            Q(project__user=self.request.user) |
+            Q(project__memberships__user=self.request.user)
+        ).distinct().select_related("project", "user")
+
+        project_id = self.request.query_params.get("project")
+
+        if project_id:
+            queryset = queryset.filter(project_id=project_id)
+
+        return queryset
+
+    def update(self, request, *args, **kwargs):
+        membership = self.get_object()
+
+        if membership.project.user != request.user:
+            raise PermissionDenied(
+                "Only the project owner can update members."
+            )
+
+        return super().update(request, *args, **kwargs)
+
+    def destroy(self, request, *args, **kwargs):
+        membership = self.get_object()
+
+        if membership.project.user != request.user:
+            raise PermissionDenied(
+                "Only the project owner can remove members."
+            )
+
+        return super().destroy(request, *args, **kwargs)

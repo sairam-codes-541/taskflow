@@ -1046,3 +1046,65 @@
   background: #dcfce7;
   color: #166534;
 }
+.project-members-panel {
+  background: white;
+  padding: 24px;
+  border-radius: 12px;
+  margin: 24px 0;
+  border: 1px solid #e2e8f0;
+}
+
+.members-list {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.member-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.member-card p {
+  margin: 5px 0 0;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.add-member-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 350px;
+  margin-top: 20px;
+}
+
+.error-message {
+  color: #dc2626;
+}
+
+.success-message {
+  color: #15803d;
+}
+.role-badge {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  margin: 8px 0;
+}
+
+.role-badge.owner {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.role-badge.member {
+  background: #dcfce7;
+  color: #166534;
+}

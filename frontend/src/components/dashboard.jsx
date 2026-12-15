@@ -10,6 +10,8 @@ import { Link } from "react-router-dom";
 
 function Dashboard() {
   const { logout,user } = useAuth();
+  const isProjectOwner = (project) =>
+  Number(project.user) === Number(user?.id);
   const navigate = useNavigate();
 
   const [projects, setProjects] = useState([]);
@@ -84,6 +86,7 @@ function Dashboard() {
   };
 
   const handleEdit = (project) => {
+    if (!isProjectOwner(project)) return;
     setEditingId(project.id);
     setName(project.name);
     setDescription(project.description);
@@ -288,6 +291,9 @@ const projectsWithoutDeadline = projects.filter(
               <span className={`status-badge ${project.status}`}>
                 {project.status}
               </span>
+              <span className={`role-badge ${isProjectOwner(project) ? "owner" : "member"}`}>
+                {isProjectOwner(project) ? "Owner" : "Member"}
+              </span>
             </div>
 
             <p className="project-description">
@@ -356,16 +362,20 @@ const projectsWithoutDeadline = projects.filter(
               </p>
             </div>
 
-            <button onClick={() => handleEdit(project)}>
-              Edit
-            </button>
+            {isProjectOwner(project) && (
+            <>
+              <button onClick={() => handleEdit(project)}>
+                Edit
+              </button>
 
-            <button
-              className="delete-button"
-              onClick={() => handleDelete(project.id)}
-            >
-              Delete
-            </button>
+              <button
+                className="delete-button"
+                onClick={() => handleDelete(project.id)}
+              >
+                Delete
+              </button>
+            </>
+          )}
             <hr />
             <ProjectTasks projectId={project.id} onTasksChanged={fetchProjects} />
           </div>

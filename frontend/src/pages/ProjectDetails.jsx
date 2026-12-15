@@ -18,9 +18,18 @@ function ProjectDetails() {
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState("");
   const navigate = useNavigate();
-  
+  const { user } = useAuth();
+  const isOwner = project && user && Number(project.user) === Number(user.id)  
+
+
+  const[members,setMembers]=useState([]);
+  const[memberUserId, setMemberUserId]=useState("");
+  const[memberError, setMemberError]=useState("");
+  const[memberMessage, setMemberMessage]=useState("");
+
 
   const fetchProject = async () => {
+
     try {
       const response = await api.get(`projects/${projectId}/`);
       setProject(response.data);
@@ -40,6 +49,95 @@ function ProjectDetails() {
       setLoading(false);
     }
   };
+
+useEffect(() => {
+  let isCurrent = true;
+
+  const fetchMembers = async () => {
+    setMembers([]);
+    setMemberError("");
+    setMemberMessage("");
+
+    try {
+      const response = await api.get(
+        `memberships/?project=${projectId}`
+      );
+
+      if (isCurrent) {
+        setMembers(response.data.results || response.data);
+      }
+    } catch (err) {
+      console.error("Failed to fetch project members:", err);
+
+      if (isCurrent) {
+        setMemberError("Failed to fetch project members.");
+      }
+    }
+  };
+
+  fetchMembers();
+
+  return () => {
+    isCurrent = false;
+  };
+}, [projectId]);
+  
+
+ 
+const handleAddMember = async (e) => {
+  e.preventDefault();
+
+  setMemberError("");
+  setMemberMessage("");
+
+  try {
+    await api.post("memberships/", {
+      project: Number(projectId),
+      user: Number(memberUserId),
+    });
+
+    setMemberUserId("");
+    setMemberMessage("Member added successfully.");
+    const response = await api.get(
+      `memberships/?project=${projectId}`
+    );
+    setMembers(response.data.results || response.data);
+  } catch (err) {
+    console.error(err);
+    setMemberError(
+      err.response?.data?.user?.[0] ||
+      err.response?.data?.project?.[0] ||
+      "Failed to add member."
+    );
+  }
+};
+
+const handleRemoveMember = async (membershipId) => {
+  const confirmed = window.confirm(
+    "Are you sure you want to remove this member?"
+  );
+
+  if (!confirmed) return;
+
+  try {
+    await api.delete(`memberships/${membershipId}/`);
+
+    setMemberMessage("Member removed successfully.");
+    setMemberError("");
+
+    const response = await api.get(
+      `memberships/?project=${projectId}`
+    );
+
+    setMembers(response.data.results || response.data);
+  } catch (err) {
+    console.error("Failed to remove member:", err);
+    setMemberError(
+      err.response?.data?.detail || "Failed to remove member."
+    );
+  }
+};
+
 
   useEffect(() => {
     fetchProject();
@@ -174,7 +272,7 @@ return (
           )}
         </div>
 
-        {!isEditing && (
+        {isOwner && !isEditing && (
           <div className="project-header-actions">
             <button onClick={() => setIsEditing(true)}>
               Edit Project
@@ -186,6 +284,56 @@ return (
         )}
       </div>
     </section>
+    <section className="project-members-panel">
+  <div className="project-tasks-heading">
+    <h2>Team Members</h2>
+    <p>People collaborating on this project.</p>
+  </div>
+
+  {memberError && <p className="error-message">{memberError}</p>}
+  {memberMessage && <p className="success-message">{memberMessage}</p>}
+
+  {members.length === 0 ? (
+    <p>No team members yet.</p>
+  ) : (
+    <div className="members-list">
+      {members.map((member) => (
+        <div className="member-card" key={member.id}>
+          <div>
+            <strong>{member.username}</strong>
+            <p>{member.email}</p>
+          </div>
+
+          {isOwner && (
+            <button
+              className="delete-button"
+              onClick={() => handleRemoveMember(member.id)}
+            >
+              Remove
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  )}
+
+  {isOwner && (
+    <form onSubmit={handleAddMember} className="add-member-form">
+      <label>Add an existing user by their user ID</label>
+
+      <input
+        type="number"
+        min="1"
+        value={memberUserId}
+        onChange={(e) => setMemberUserId(e.target.value)}
+        placeholder="Enter user ID"
+        required
+      />
+
+      <button type="submit">Add Member</button>
+    </form>
+  )}
+</section>
 
     <section className="project-overview-card">
       <div className="project-progress-heading">
