@@ -20,6 +20,7 @@ class ProjectSerializer(serializers.ModelSerializer):
     
         ]
         read_only_fields = ["id", "user","created_at"]
+        
 
     def get_total_tasks(self, obj):
         return obj.tasks.count()
