@@ -22,6 +22,9 @@ function Dashboard() {
   const [error, setError] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const projectsPerPage = 6;
+  
 
   useEffect(() => {
     fetchProjects();
@@ -34,6 +37,7 @@ function Dashboard() {
         ? response.data
         : response.data.results;
       setProjects(Array.isArray(data) ? data : []);
+      setCurrentPage(1);
     } catch (error) {
       setError("Failed to fetch projects");
       console.log(error);
@@ -143,6 +147,14 @@ const deadline = new Date(project.due_date.slice(0, 10) + "T00:00:00");
 const projectsWithoutDeadline = projects.filter(
     (project) => !project.due_date
   ).length;
+const totalPages = Math.ceil(projects.length / projectsPerPage);
+
+const startIndex = (currentPage - 1) * projectsPerPage;
+
+const currentProjects = projects.slice(
+  startIndex,
+  startIndex + projectsPerPage
+);
   return (
     <div className="dashboard-layout">
     <aside className="sidebar">
@@ -250,7 +262,7 @@ const projectsWithoutDeadline = projects.filter(
           onChange={(event) => setStatus(event.target.value)}
         >
           <option value="active">Active</option>
-          <option value="on-hold">On-hold</option>
+          <option value="on-hold">On_hold</option>
           <option value="completed">Completed</option>
         </select>
 
@@ -278,7 +290,7 @@ const projectsWithoutDeadline = projects.filter(
         <p>No projects yet. Create your first project.</p>
       ) : (
         <div className="projects-grid">
-          {projects.map((project) => (
+          {currentProjects.map((project) => (
           <div key={project.id} className="project-card">
             <div className="project-card-header">
               <Link
@@ -380,7 +392,29 @@ const projectsWithoutDeadline = projects.filter(
             <ProjectTasks projectId={project.id} onTasksChanged={fetchProjects} />
           </div>
                ))}
+          {totalPages > 1 && (
+            <div className="pagination">
+              <button
+                onClick={() => setCurrentPage((page) => page - 1)}
+                disabled={currentPage === 1}
+              >
+                Previous
+              </button>
+
+              <span>
+                Page {currentPage} of {totalPages}
+              </span>
+
+              <button
+                onClick={() => setCurrentPage((page) => page + 1)}
+                disabled={currentPage === totalPages}
+              >
+                Next
+              </button>
+            </div>
+          )}
         </div>
+        
       )}
       </div>
     </section>

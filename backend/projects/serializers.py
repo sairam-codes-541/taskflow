@@ -20,6 +20,22 @@ class ProjectSerializer(serializers.ModelSerializer):
     
         ]
         read_only_fields = ["id", "user","created_at"]
+        extra_kwargs={
+            "name":{
+                "required":True,
+                "min_length":3,
+                "error_messages":{
+                    "required":"Project name is required.",
+                    "min_length":"Project name is must be at least 3 charcters long."
+                }
+            },
+            "description": {
+                "required": True,
+                "error_messages": {
+                    "required": "Project description is required."
+                }
+            }
+        }
         
 
     def get_total_tasks(self, obj):
@@ -38,6 +54,22 @@ class TaskSerializer(serializers.ModelSerializer):
         model =Task
         fields = "__all__"
         read_only_fields = ["id","created_at"]
+        extra_kwargs = {
+            "title": {
+                "required": True,
+                "min_length": 3,
+                "error_messages": {
+                    "required": "Task title is required.",
+                    "min_length": "Task title must be at least 3 characters long."
+                }
+            },
+            "description": {
+                "required": True,
+                "error_messages": {
+                    "required": "Task description is required."
+                }
+            }
+        }
 
     def validate_project(self, project):
         request = self.context.get("request")

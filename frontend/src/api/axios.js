@@ -1,8 +1,10 @@
 
 import axios from "axios";
 
+const BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
 const api = axios.create({
-    baseURL: "http://127.0.0.1:8000/api/",
+    baseURL: import.meta.env.VITE_API_BASE_URL,
 });
 
 // Attach access token to every request
@@ -10,9 +12,14 @@ api.interceptors.request.use(
     (config) => {
         const token = sessionStorage.getItem("accessToken");
 
+        config.headers = config.headers || {};
+
         if (token) {
             config.headers.Authorization = `Bearer ${token}`;
+        } else {
+            delete config.headers.Authorization;
         }
+
 
         return config;
     },
@@ -42,14 +49,14 @@ api.interceptors.response.use(
         const originalRequest = error.config;
 
         if (
+            
             error.response?.status === 401 &&
             originalRequest &&
             !originalRequest._retry &&
             !originalRequest.url?.includes("auth/login/") &&
             !originalRequest.url?.includes("auth/refresh/")
         ) {
-            originalRequest._retry = true;
-
+            
             const refreshToken = sessionStorage.getItem("refreshToken");
 
             if (!refreshToken) {
@@ -72,13 +79,27 @@ api.interceptors.response.use(
 
             try {
                 const response = await axios.post(
-                    "http://127.0.0.1:8000/api/auth/refresh/",
+                    `${BASE_URL}auth/refresh/`,
                     { refresh: refreshToken }
                 );
 
                 const newAccessToken = response.data.access;
 
+                if (!newAccessToken) {
+                    throw new Error("Refresh response has no access token");
+                }
+
+
                 sessionStorage.setItem("accessToken", newAccessToken);
+
+                if (response.data.refresh) {
+                    sessionStorage.setItem(
+                        "refreshToken",
+                        response.data.refresh
+                    );
+                }
+
+
 
                 processQueue(null, newAccessToken);
 
@@ -88,6 +109,7 @@ api.interceptors.response.use(
                 return api(originalRequest);
 
             } catch (refreshError) {
+                console.error("TOKEN REFRESH FAILED:", refreshError);
                 processQueue(refreshError, null);
 
                 sessionStorage.removeItem("accessToken");
@@ -100,6 +122,11 @@ api.interceptors.response.use(
             } finally {
                 isRefreshing = false;
             }
+        }
+        if (!error.response) {
+            console.error("Network Error:", error.message);
+        } else if (error.response.status >= 500) {
+           console.error("Server Error:", error.response.data);
         }
 
         return Promise.reject(error);

@@ -7,7 +7,7 @@ function login(){
     const[password,setPassword]=useState("")
     const[error,setError]=useState("")
     
-    const{ login } = useAuth()
+    const{ login, authError, setAuthError } = useAuth()
     const navigate = useNavigate()
 
    
@@ -15,6 +15,8 @@ function login(){
     const handleSubmit= async (event)=>{
         event.preventDefault()
          setError("");
+         setAuthError("");
+         setAuthError("");
 
         const success = await login(username,password)
         
@@ -49,6 +51,11 @@ function login(){
                 </div>
                 {error && <p style={{ color: "red" }}>{error}</p>}
                 <br/>
+                {authError && (
+                    <p className="error-message" role="alert">
+                        {authError}
+                    </p>
+                )}
                 <button type="submit">Login</button>
 
                 <p>Don't have an  account ? create here <Link to="/register">Register</Link> </p>

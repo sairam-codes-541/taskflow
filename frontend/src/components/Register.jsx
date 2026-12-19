@@ -1,6 +1,7 @@
 import { useState } from "react";
 import api from "../api/axios";
-import { useNavigate,Link } from "react-router-dom";
+import { Link } from "react-router-dom";
+import getApiErrorMessage from "../api/errorMessages";
 
 
 function Register(){
@@ -9,24 +10,41 @@ function Register(){
     const[password,setPassword]=useState("")
     const[error,setError]=useState("")
     const[success,setSuccess]=useState("")
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const navigate = useNavigate();
+
+    
 
     const handleRegister=async(e)=>{
         e.preventDefault();
         setSuccess("")
         setError("")
+
+        if(isSubmitting) return;
+
+
+        setIsSubmitting(true)
+
         try{
             await api.post("auth/register/",{
-                username,email,password
+                username: username.trim(),
+                email: email.trim(),
+                password
             })
+            setUsername("");
+            setEmail("");
+            setPassword("");
             setSuccess("registration successful")
-            navigate("/login")
+           
             
         }
         catch(err){
-           const data = err.response?.data
-           setError(data ?JSON.stringify(data):"Registration failed")
+          console.error("Registration failed:", err.response?.data || err.message);
+
+            setError(getApiErrorMessage(err)); 
+        }
+        finally{
+            setIsSubmitting(false)
         }
     }
 
@@ -38,27 +56,52 @@ function Register(){
                 <label>Username:</label>
                 <input type="text"
                 value={username}
-                onChange={(event)=> setUsername(event.target.value)}
-                required />
+                onChange={(event)=> { setUsername(event.target.value);setError("")}}
+                required
+                disabled={isSubmitting} />
+                
                 </div>
                 <div>
                 <label>Email:</label>
                 <input type="email"
                 value={email}
-                onChange={(event)=>setEmail(event.target.value)}
-                required />
+                onChange={(event) => {
+                    setEmail(event.target.value);
+                    setError("");
+                }}
+                required
+                disabled={isSubmitting} />
                 </div>
                 <div>
                 <label>Password:</label>
                 <input type="password"
                 value={password}
-                onChange={(event)=>setPassword(event.target.value)}
-                required />
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    setError("");
+                }}
+                required
+                minLength={8}
+                disabled={isSubmitting} />
                 </div>
-                {error && <p style={{ color: "red" }}>{error}</p>}
-                {success && <p style={{ color: "green" }}>{success}</p>}
-                <br/>
-                <button type="submit">Register</button>
+                {error && (
+                    <div className="error-message" role="alert">
+                        {error.split(" | ").map((message, index) => (
+                            <p key={index}>{message}</p>
+                        ))}
+                    </div>
+                )}
+
+                {success && (
+                    <p className="success-message" role="status">
+                        {success}
+                    </p>
+                )}
+                <br />
+                 <button type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? "Registering..." : "Register"}
+                </button>
+
 
                 <p>Already have an account ?<Link to="/Login">Login</Link> </p>
             </form>

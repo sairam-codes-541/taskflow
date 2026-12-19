@@ -1,5 +1,6 @@
 import { useContext,createContext,useState, useEffect } from "react";
 import api from "../api/axios"
+import getApiErrorMessage from "../api/errorMessages";
 
 const AuthContext = createContext(null)
 
@@ -7,6 +8,10 @@ export const AuthProvider=({children})=>{
     const[accessToken,setAccessToken] = useState(sessionStorage.getItem("accessToken"))
     const[user,setUser]=useState(null)
     const[authLoading,setAuthLoading]=useState(true)
+    const[authError,setAuthError] = useState("")
+
+
+
 
     const login =async (username,password)=>{
         try{
@@ -23,6 +28,7 @@ export const AuthProvider=({children})=>{
         }
         catch(error){
             console.error("login failed", error.response?.data || error.message);
+            setAuthError(getApiErrorMessage(error))
             return false
         }
     }
@@ -74,6 +80,8 @@ export const AuthProvider=({children})=>{
             fetchUser,
             authLoading,
             isAuthenticated:!!accessToken,
+            authError,
+            setAuthError,
         }}>
         {children}
         </AuthContext.Provider>)
